@@ -12,5 +12,6 @@ namespace IPtor.Buisness.Interfaces
 
         // Сгенерировать Excel-файл акта тех. состояния
         void GenerateTOAct(TOAktData data, string templatePath, string outputPath);
+        void GenerateReplacementAct(ReplacementActData data, string templatePath, string outputPath);
     }
 }

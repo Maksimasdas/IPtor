@@ -179,7 +179,11 @@ namespace IPtor.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ошибка сохранения: {ex.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                // Достаем самую глубокую ошибку (внутреннюю)
+                var innerEx = ex;
+                while (innerEx.InnerException != null) innerEx = innerEx.InnerException;
+
+                MessageBox.Show($"Ошибка сохранения: {innerEx.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -256,50 +260,6 @@ namespace IPtor.ViewModels
             // 6. Открываем окно
             var window = new TransferActView(actVM);
             window.ShowDialog();
-
-            //var data = new TransferActData
-            //{
-            //    Car = Car,
-            //    TransferDate = SelectedDefect.ActDate,
-            //    SheffPassService = SelectedDefect.SheffPassService,
-            //    ResponcePerson = SelectedDefect.ResponcePerson,
-            //    Driver = SelectedDefect.Driver,
-            //    AcceptUtoPerson = SelectedDefect.AcceptUtoPerson,
-            //    AdditionalPerson = SelectedDefect.AdditionalPerson,
-            //    KmSpeedStart = SelectedDefect.KmSpeedStart,
-            //    MhSpeedStart = SelectedDefect.MhSpeedStart,
-            //    KmGeneral = SelectedDefect.KmSpeedStart + (int)(SelectedDefect.MhSpeedStart * 50),
-
-            //    // Вычисляемые значения (разница)
-            //    KmSpeedKarRepair = SelectedDefect.KmSpeedStart - SelectedDefect.KmSpeedKarRepair,
-            //    MhSpeedKapRepair = SelectedDefect.MhSpeedStart - SelectedDefect.MhSpeedKapRepair,
-            //    KmGeneralKapRepair = (SelectedDefect.KmSpeedStart - SelectedDefect.KmSpeedKarRepair)
-            //           + (int)((SelectedDefect.MhSpeedStart - SelectedDefect.MhSpeedKapRepair) * 50),
-
-            //    KmSpeedTO = SelectedDefect.KmSpeedStart - SelectedDefect.KmSpeedTO,
-            //    MhSpeedTO = SelectedDefect.MhSpeedStart - SelectedDefect.MhSpeedTO,
-            //    KmGeneralTO = (SelectedDefect.KmSpeedStart - SelectedDefect.KmSpeedTO)
-            //    + (int)((SelectedDefect.MhSpeedStart - SelectedDefect.MhSpeedTO) * 50),
-
-            //    AvarageRepair = SelectedDefect.AvarageRepair,
-            //    KapRepair = SelectedDefect.KapRepair,
-
-            //    Defects = SelectedDefect
-
-            //};
-            //var saveDialog = new SaveFileDialog
-            //{
-            //    Filter = "Excel files (*.xlsx)|*.xlsx",
-            //    DefaultExt = "xlsx",
-            //    FileName = $"Акт_передачи_{Car.Number.Replace("/", "_")}_{DateTime.Now:yyyyMMdd_HHmm}"
-            //};
-            
-            //if (saveDialog.ShowDialog() == true)
-            //{
-            //    var templatePath = Path.Combine(AppContext.BaseDirectory, "Templates", "Акт_передачи_шаблон.xlsx");
-            //    _reportService.GenerateTransferAct(data, templatePath, saveDialog.FileName);
-            //    FileHelper.OpenFile(saveDialog.FileName);
-            //}
         }
 
         private async Task OpenTOAct()
@@ -316,32 +276,77 @@ namespace IPtor.ViewModels
 
             var window = new TOActView(ActVM);
             window.ShowDialog();
-            //if (SelectedDefectTO == null || Car == null) return;
+        }
 
-            //var data = new TOAktData
-            //{
-            //    Car = Car,
-            //    TransferDate = SelectedDefectTO.ActDate,
-            //    SheffPassService = SelectedDefectTO.SheffPassService,
-            //    ResponcePerson = SelectedDefectTO.ResponcePerson,
-            //    Driver = SelectedDefectTO.Driver,
-            //    KmSpeedometrStart = SelectedDefectTO.KmSpeedometrStart,
-            //    MhSpeedStart = SelectedDefectTO.MhSpeedStart,
-            //    DefectsTO = SelectedDefectTO
-            //};
-            //var saveDialog = new SaveFileDialog
-            //{
-            //    Filter = "Excel files (*.xlsx)|*.xlsx",
-            //    DefaultExt = "xlsx",
-            //    FileName = $"Акт_ТО_{Car.Number.Replace("/", "_")}_{DateTime.Now:yyyyMMdd_HHmm}"
-            //};
+        public void CreateBatteryReplacementAct(List<Battery> selectedBatteries)
+        {
+            if (selectedBatteries == null || !selectedBatteries.Any()) return;
 
-            //if (saveDialog.ShowDialog() == true)
-            //{
-            //    var templatePath = Path.Combine(AppContext.BaseDirectory, "Templates", "Акт_передачи_шаблон2.xlsx");
-            //    _reportService.GenerateTOAct(data, templatePath, saveDialog.FileName);
-            //    FileHelper.OpenFile(saveDialog.FileName);
-            //}
+            var oldItems = selectedBatteries.Cast<object>().ToList();
+
+            var vm = new ReplacementActViewModel(_reportService, _personService, Car, oldItems, isBattery: true);
+            var window = new ReplacementActView(vm);
+            window.ShowDialog();
+            if (vm.IsGenerated)
+            {
+                foreach (var b in selectedBatteries)
+                {
+                    _deletedBatteryIds.Add(b.BatteryId);
+                    Batteries.Remove(b);
+                }
+
+                foreach (var newItem in vm.GeneratedItems)
+                {
+                    var battery = new Battery
+                    {
+                        CarId = _carId,
+                        Specifications = newItem.Name,
+                        StartingCurrent = newItem.StartingCurrent,
+                        Polarity = newItem.Polarity,
+                        BodyType = newItem.BodyType,
+                        InstallationDate = DateTime.Now
+                    };
+                    Batteries.Add(battery);
+                }
+            }
+        }
+
+        public void CreateTireReplacementAct(List<Tire> selectedTires)
+        {
+            if (selectedTires == null || !selectedTires.Any()) return;
+
+            var oldItems = selectedTires.Cast<object>().ToList();
+
+            var vm = new ReplacementActViewModel(_reportService, _personService, Car, oldItems, isBattery: false);
+            var window = new ReplacementActView(vm);
+            window.ShowDialog();
+
+            if (vm.IsGenerated)
+            {
+                foreach (var t in selectedTires)
+                {
+                    _deletedTireIds.Add(t.TireId);
+                    Tires.Remove(t);
+                }
+
+                foreach (var newItem in vm.GeneratedItems)
+                {
+                    var tire = new Tire
+                    {
+                        CarId = _carId,
+                        Brand = newItem.Name,
+                        Model = newItem.Model,
+
+                        // Парсим числа, так как в шинах они типа int/float, а в окне мы вводим строки
+                        Width = float.TryParse(newItem.Width, out var w) ? w : 0,
+                        Profile = float.TryParse(newItem.Profile, out var p) ? p : (float?)null,
+                        Diameter = int.TryParse(newItem.Diameter, out var d) ? d : 0,
+
+                        InstallationDate = DateTime.Now
+                    };
+                    Tires.Add(tire);
+                }
+            }
         }
     }
 }

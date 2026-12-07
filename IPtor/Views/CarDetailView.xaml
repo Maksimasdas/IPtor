@@ -82,9 +82,11 @@
                     </Grid.RowDefinitions>
 
                     <ListBox Grid.Row="0" 
-                     ItemsSource="{Binding Batteries}" 
-                     SelectedItem="{Binding SelectedBattery}"
-                     HorizontalContentAlignment="Stretch">          
+                 x:Name="BatteriesListBox"
+                 ItemsSource="{Binding Batteries}" 
+                 SelectedItem="{Binding SelectedBattery}"
+                 SelectionMode="Extended" 
+                 HorizontalContentAlignment="Stretch">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Border Padding="8" Margin="0,0,0,5" Background="#F8F8F8" CornerRadius="4">
@@ -129,7 +131,8 @@
 
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,5,0,0">
                         <Button Content="➕ Добавить" Command="{Binding AddBatteryCommand}" Padding="10,5" Margin="0,0,10,0" />
-                        <Button Content="🗑 Удалить" Command="{Binding DeleteBatteryCommand}" Padding="10,5" />
+                        <Button Content="🗑 Удалить" Command="{Binding DeleteBatteryCommand}" Padding="10,5" Margin="0,0,10,0"/>
+                        <Button Content="📄 Акт замены АКБ" Click="CreateBatteryAct_Click" Padding="10,5" Background="#2196F3" Foreground="White" />
                     </StackPanel>
                 </Grid>
             </TabItem>
@@ -141,11 +144,12 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-
                     <ListBox Grid.Row="0" 
-                    ItemsSource="{Binding Tires}" 
-                    SelectedItem="{Binding SelectedTire}"
-                    HorizontalContentAlignment="Stretch">
+                 x:Name="TiresListBox"
+                 ItemsSource="{Binding Tires}" 
+                 SelectedItem="{Binding SelectedTire}"
+                 SelectionMode="Extended"
+                 HorizontalContentAlignment="Stretch">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Border Padding="8" Margin="0,0,0,5" Background="#F8F8F8" CornerRadius="4">
@@ -196,7 +200,8 @@
 
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,5,0,0">
                         <Button Content="➕ Добавить" Command="{Binding AddTireCommand}" Padding="10,5" Margin="0,0,10,0" />
-                        <Button Content="🗑 Удалить" Command="{Binding DeleteTireCommand}" Padding="10,5" />
+                        <Button Content="🗑 Удалить" Command="{Binding DeleteTireCommand}" Padding="10,5" Margin="0,0,10,0"/>
+                        <Button Content="📄 Акт замены шин" Click="CreateTireAct_Click" Padding="10,5" Background="#2196F3" Foreground="White" />
                     </StackPanel>
                 </Grid>
             </TabItem>

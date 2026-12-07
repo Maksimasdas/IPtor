@@ -1,4 +1,5 @@
-﻿using IPtor.Helpers;
+﻿using IPtor.Domain.Entities;
+using IPtor.Helpers;
 using IPtor.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -40,6 +41,30 @@ namespace IPtor.Views
         {
             if (DataContext is CarDetailViewModel vm)
                 vm.OpenTOActCommand.Execute(null);
+        }
+
+        private void CreateBatteryAct_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is CarDetailViewModel vm)
+            {
+                // Забираем все выделенные элементы из ListBox
+                var selectedBatteries = BatteriesListBox.SelectedItems.Cast<Battery>().ToList();
+
+                // Передаем их во ViewModel
+                vm.CreateBatteryReplacementAct(selectedBatteries);
+            }
+        }
+
+        private void CreateTireAct_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is CarDetailViewModel vm)
+            {
+                // Забираем все выделенные элементы из ListBox шин
+                var selectedTires = TiresListBox.SelectedItems.Cast<Tire>().ToList();
+
+                // Передаем их во ViewModel (нужно будет создать этот метод)
+                vm.CreateTireReplacementAct(selectedTires);
+            }
         }
     }
 }

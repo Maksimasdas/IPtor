@@ -162,5 +162,98 @@ namespace IPtor.Buisness.Services
                 workbook.SaveAs(outputPath);
             }
         }
+
+        public void GenerateReplacementAct(ReplacementActData data, string templatePath, string outputPath)
+        {
+            using (var workbook = new XLWorkbook(templatePath))
+            {
+                var worksheet = workbook.Worksheet(1);
+
+                // 1. ШАПКА АКТА
+
+                // Должность и служба (например, "Начальник ОМТОиС")
+                worksheet.Cell("BZ5").Value = $"{data.ResponsiblePerson?.Position} {data.ResponsiblePerson?.Service}";
+
+                // Звание (с маленькой буквы + "внутренней службы")
+                string rank = data.ResponsiblePerson?.Rank ?? "";
+                if (!string.IsNullOrWhiteSpace(rank))
+                {
+                    rank = char.ToLower(rank[0]) + rank.Substring(1);
+                    if (!rank.Contains("внутренней службы"))
+                        rank += " внутренней службы";
+                }
+                worksheet.Cell("BZ7").Value = rank;
+
+                // 2. ТЕКСТ С МАШИНОЙ
+
+                string actionText = data.IsBattery ? "аккумуляторных батарей" : "шин";
+
+                worksheet.Cell("D14").Value = $"В результате проведения работ по замене {actionText} на автомобиле {data.Car.Name} {data.Car.Model} с инвентарным";
+                worksheet.Cell("D15").Value = $"номером {data.Car.InventoryNumber}";
+
+                // 3. ТАБЛИЦА 1: НОВЫЕ ДЕТАЛИ (Установка)
+
+                int startRow = 22; // Начало таблицы
+
+                // Формируем текст для направления расхода
+                string carNameAndModel = $"{data.Car.Name} {data.Car.Model}";
+                string directionText = $"Установлены на автомобиль {data.Car.Name} {data.Car.Model} г.н. {data.Car.Number}";
+
+                for (int i = 0; i < data.NewItems.Count; i++)
+                {
+                    var item = data.NewItems[i];
+                    int currentRow = startRow + i;
+
+                    worksheet.Cell($"B{currentRow}").Value = item.Name;
+                    worksheet.Cell($"S{currentRow}").Value = item.InventoryNumber;
+
+                    // Заполняем единицы измерения и количество
+                    worksheet.Cell($"AI{currentRow}").Value = "шт"; // Ед. изм.
+                    worksheet.Cell($"AN{currentRow}").Value = item.Count; // Количество (фактически израсходовано)
+
+                    // Цена и Сумма (если цены нет, ставим 0 или пустоту)
+                    worksheet.Cell($"AZ{currentRow}").Value = item.Price; // Цена
+                    worksheet.Cell($"BL{currentRow}").Value = item.Price * item.Count; // Сумма
+
+                    // Направление расхода
+                    worksheet.Cell($"BX{currentRow}").Value = directionText;
+                }
+
+                // 4. ТАБЛИЦА 2: СТАРЫЕ ДЕТАЛИ (Списание)
+
+                int oldStartRow = 43; // Начало таблицы списания (примерно)
+
+                // Текст "Для постановки на бухгалтерский учет..." 
+                string oldDirectionText = "Для постановки на бухгалтерский учет и дальнейшей сдачей в заготовительную организацию";
+
+                for (int i = 0; i < data.OldItems.Count; i++)
+                {
+                    var item = data.OldItems[i];
+                    int currentRow = oldStartRow + i;
+
+                    worksheet.Cell($"B{currentRow}").Value = i + 1; // Номер по порядку (1, 2, 3...)
+                    worksheet.Cell($"F{currentRow}").Value = item.Name; // Название
+                    worksheet.Cell($"AI{currentRow}").Value = "шт"; // Ед. изм.
+                    worksheet.Cell($"AV{currentRow}").Value = item.Count; // Количество
+                }
+
+                // 5. ФИО (В формате И.О. Фамилия)
+                // сотрудник записан как "Большаков А.В." 
+                // нужно получить "А.В. Большаков".
+                string fullName = data.ResponsiblePerson?.Name ?? "";
+                string[] parts = fullName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                string formattedName = fullName;
+
+                if (parts.Length == 2)
+                {
+                    formattedName = $"{parts[1]} {parts[0]}"; // Меняем местами
+                }
+
+                // Вписываем ФИО в подписи
+                worksheet.Cell("BZ8").Value = formattedName;
+
+                workbook.SaveAs(outputPath);
+            }
+        }
     }
 }
